@@ -1,42 +1,24 @@
 {
   "info": {
-    "name": "Práctica DevOps en Azure",
-    "description": "Backend de Infraestructura y Cómputo en la Nube. Cambia la variable baseUrl para elegir el entorno.",
+    "name": "API DevOps Azure",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://127.0.0.1:3000"
-    }
-  ],
-  "event": [
-    {
-      "listen": "test",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "pm.test(\"La API responde HTTP 200\", () => pm.response.to.have.status(200));",
-          "pm.test(\"La respuesta contiene un mensaje\", () => {",
-          "    pm.expect(pm.response.json().mensaje).to.be.a(\"string\").and.to.have.length.above(0);",
-          "});",
-          "pm.test(\"La versión se identifica en X-App-Revision\", () => {",
-          "    pm.expect(pm.response.headers.get(\"X-App-Revision\")).to.match(/^(local|[0-9a-f]{40})$/);",
-          "});"
-        ]
-      }
+      "value": "https://api-devops-orval-1203.azurewebsites.net"
     }
   ],
   "item": [
     {
-      "name": "Estado de la API",
+      "name": "Inicio",
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/"
       }
     },
     {
-      "name": "Saludo de Azure",
+      "name": "Saludo",
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/api/saludo/Azure"

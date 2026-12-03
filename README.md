@@ -21,6 +21,6 @@ URL: https://api-devops-orval-1203.azurewebsites.net/api/saludo/Azure
 ## Ejecutar con Docker
 
 ```bash
-docker build -t backend-devops .
-docker run -p 3000:3000 backend-devops
+docker build -t back .
+docker run -p 3000:3000 back
 ```
