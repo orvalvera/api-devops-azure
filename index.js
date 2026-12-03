@@ -16,7 +16,7 @@ app.get('/', (req, res) => {
 app.get('/api/saludo/:nombre', (req, res) => {
   const { nombre } = req.params;
   res.json({
-    mensaje: `Hola, ${nombre}! La versión 3 ya está disponible en Azure.`
+    mensaje: `Hola, ${nombre}! Este cambio se desplegó automáticamente con GitHub Actions.`
   });
 });
 
