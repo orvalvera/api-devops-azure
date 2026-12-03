@@ -49,3 +49,32 @@ Si vas a probar este backend desde Postman fuera de la VM, recuerda abrir el pue
 ```bash
 sudo ufw allow 3000
 ```
+
+## Despliegue en Azure
+
+Esta copia parte del [backend de la práctica](https://github.com/fabriciosuarezd/back).
+Conserva ambos endpoints y agrega el encabezado `X-App-Revision` para identificar el
+commit que está sirviendo la API.
+
+### Probar con Docker
+
+```sh
+docker build -t backend-devops:local .
+docker run --rm -p 127.0.0.1:3000:3000 backend-devops:local
+```
+
+En Postman, envía `GET http://127.0.0.1:3000/api/saludo/Azure`.
+
+### CI/CD
+
+Cada push a `main` ejecuta `.github/workflows/desplegar.yml`. El workflow
+prueba la imagen antes de publicarla, etiqueta la imagen con el SHA del commit,
+actualiza el contenedor principal y verifica que el mismo SHA responda por HTTPS.
+
+En GitHub Actions, configura las variables `ACR_NAME`, `ACR_LOGIN_SERVER`,
+`AZURE_RESOURCE_GROUP`, `AZURE_WEBAPP_NAME` y `AZURE_API_URL`. Guarda
+`AZURE_CLIENT_ID`, `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID` en GitHub
+Secrets. La identidad de despliegue necesita una credencial federada para
+`repo:PROPIETARIO/REPOSITORIO:ref:refs/heads/main`, `AcrPush` en ACR y
+`Website Contributor` en la Web App. La identidad administrada del sitio
+necesita `AcrPull` en ACR. El contenedor principal escucha en el puerto 3000.
