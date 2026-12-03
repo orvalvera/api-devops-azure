@@ -74,7 +74,8 @@ actualiza el contenedor principal y verifica que el mismo SHA responda por HTTPS
 En GitHub Actions, configura las variables `ACR_NAME`, `ACR_LOGIN_SERVER`,
 `AZURE_RESOURCE_GROUP`, `AZURE_WEBAPP_NAME` y `AZURE_API_URL`. Guarda
 `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID` en GitHub
-Secrets. La identidad de despliegue necesita una credencial federada para
-`repo:PROPIETARIO/REPOSITORIO:ref:refs/heads/main`, `AcrPush` en ACR y
+Secrets. La identidad de despliegue necesita una credencial federada cuyo sujeto coincida exactamente con el que emite GitHub
+para la rama `main`. El sujeto puede incluir los identificadores del propietario
+y del repositorio. La identidad requiere `AcrPush` en ACR y
 `Website Contributor` en la Web App. La identidad administrada del sitio
 necesita `AcrPull` en ACR. El contenedor principal escucha en el puerto 3000.
