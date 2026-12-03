@@ -1,81 +1,26 @@
-# Backend simple - Práctica Infraestructura y Cómputo en la Nube
+# API DevOps en Azure
 
-Backend mínimo con Express y dos endpoints, pensado para correr dentro de la VM de Multipass en el puerto 3000.
+Backend de Express de la materia Infraestructura y Cómputo en la Nube, basado en el repositorio del profesor ([fabriciosuarezd/back](https://github.com/fabriciosuarezd/back)).
 
-## Instalación
+El proyecto se empaqueta con Docker y se despliega automáticamente en Azure con GitHub Actions cada vez que se hace push a la rama `main`.
 
-```bash
-npm install
-```
+## Flujo
 
-## Ejecución
-
-```bash
-npm start
-```
-
-El servidor queda escuchando en `http://0.0.0.0:3000`, accesible desde fuera de la VM usando su IP (ej. `http://IP_DE_TU_VM:3000`).
+1. Push a `main`.
+2. GitHub Actions construye la imagen con el `Dockerfile`.
+3. La imagen se sube a Azure Container Registry (`orvaldevops1203`).
+4. Se actualiza el contenedor de la Web App `api-devops-orval-1203`.
 
 ## Endpoints
 
-### 1. GET `/`
-Devuelve un mensaje de bienvenida y la hora del servidor.
+- `GET /`
+- `GET /api/saludo/:nombre`
 
-**Ejemplo de respuesta:**
-```json
-{
-  "mensaje": "Backend de prueba corriendo correctamente",
-  "curso": "Infraestructura y Cómputo en la Nube",
-  "hora_servidor": "2026-09-15T18:32:10.123Z"
-}
-```
+URL: https://api-devops-orval-1203.azurewebsites.net/api/saludo/Azure
 
-### 2. GET `/api/saludo/:nombre`
-Recibe un nombre por la URL y devuelve un saludo personalizado.
-
-**Ejemplo:** `GET /api/saludo/Fabricio`
-
-**Ejemplo de respuesta:**
-```json
-{
-  "mensaje": "Hola, Fabricio! Bienvenido a la práctica de Node.js."
-}
-```
-
-## Nota de firewall
-
-Si vas a probar este backend desde Postman fuera de la VM, recuerda abrir el puerto en el firewall:
+## Ejecutar con Docker
 
 ```bash
-sudo ufw allow 3000
+docker build -t backend-devops .
+docker run -p 3000:3000 backend-devops
 ```
-
-## Despliegue en Azure
-
-Esta copia parte del [backend de la práctica](https://github.com/fabriciosuarezd/back).
-Conserva ambos endpoints y agrega el encabezado `X-App-Revision` para identificar el
-commit que está sirviendo la API.
-
-### Probar con Docker
-
-```sh
-docker build -t backend-devops:local .
-docker run --rm -p 127.0.0.1:3000:3000 backend-devops:local
-```
-
-En Postman, envía `GET http://127.0.0.1:3000/api/saludo/Azure`.
-
-### CI/CD
-
-Cada push a `main` ejecuta `.github/workflows/desplegar.yml`. El workflow
-prueba la imagen antes de publicarla, etiqueta la imagen con el SHA del commit,
-actualiza el contenedor principal y verifica que el mismo SHA responda por HTTPS.
-
-En GitHub Actions, configura las variables `ACR_NAME`, `ACR_LOGIN_SERVER`,
-`AZURE_RESOURCE_GROUP`, `AZURE_WEBAPP_NAME` y `AZURE_API_URL`. Guarda
-`AZURE_CLIENT_ID`, `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID` en GitHub
-Secrets. La identidad de despliegue necesita una credencial federada cuyo sujeto coincida exactamente con el que emite GitHub
-para la rama `main`. El sujeto puede incluir los identificadores del propietario
-y del repositorio. La identidad requiere `AcrPush` en ACR y
-`Website Contributor` en la Web App. La identidad administrada del sitio
-necesita `AcrPull` en ACR. El contenedor principal escucha en el puerto 3000.

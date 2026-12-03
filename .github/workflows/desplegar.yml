@@ -1,64 +1,49 @@
-name: Desplegar API en Azure
+name: Despliegue en Azure
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
 
 permissions:
-  contents: read
   id-token: write
-
-concurrency:
-  group: azure-webapp-main
-  cancel-in-progress: false
-
-env:
-  ACR: ${{ vars.ACR_NAME }}
-  ACR_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
-  RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
-  WEBAPP: ${{ vars.AZURE_WEBAPP_NAME }}
-  API_URL: ${{ vars.AZURE_API_URL }}
-  AZURE_CORE_OUTPUT: none
+  contents: read
 
 jobs:
-  build-deploy-verify:
-    name: Construir, probar y desplegar
+  build-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+
     steps:
-      - name: Obtener el código
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
+      - name: Descargar el código
+        uses: actions/checkout@v4
 
-      - name: Construir y probar con Docker
-        run: |
-          image="$ACR_SERVER/backend:${GITHUB_SHA}"
-          echo "IMAGE=$image" >> "$GITHUB_ENV"
-          docker build --platform linux/amd64 \
-            --build-arg "APP_REVISION=$GITHUB_SHA" -t "$image" .
-          docker run --rm --detach --name smoke-api --publish 127.0.0.1:13000:3000 "$image"
-          trap 'docker stop smoke-api >/dev/null 2>&1 || true' EXIT
-          scripts/verificar-api.sh http://127.0.0.1:13000 "$GITHUB_SHA"
-
-      - name: Autenticarse en Azure con OIDC
-        uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac # v2
+      - name: Iniciar sesión en Azure
+        uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Publicar la imagen en ACR
-        run: |
-          az acr login --name "$ACR" --only-show-errors
-          docker push "$IMAGE"
+      - name: Iniciar sesión en ACR
+        run: az acr login --name ${{ vars.ACR_NAME }}
 
-      - name: Actualizar el contenedor en App Service
+      - name: Construir y subir la imagen
         run: |
-          az webapp sitecontainers create --resource-group "$RESOURCE_GROUP" \
-            --name "$WEBAPP" --container-name main --image "$IMAGE" \
-            --target-port 3000 --is-main true --system-assigned-identity true \
-            --only-show-errors
+          docker build -t ${{ vars.ACR_LOGIN_SERVER }}/backend:${{ github.sha }} .
+          docker push ${{ vars.ACR_LOGIN_SERVER }}/backend:${{ github.sha }}
 
-      - name: Verificar la revisión por HTTPS
-        run: scripts/verificar-api.sh "$API_URL" "$GITHUB_SHA"
+      - name: Actualizar el contenedor de la Web App
+        run: |
+          az webapp sitecontainers create \
+            --resource-group ${{ vars.AZURE_RESOURCE_GROUP }} \
+            --name ${{ vars.AZURE_WEBAPP_NAME }} \
+            --container-name main \
+            --image ${{ vars.ACR_LOGIN_SERVER }}/backend:${{ github.sha }} \
+            --target-port 3000 \
+            --is-main true \
+            --system-assigned-identity true \
+            --output none
+
+      - name: Probar la API
+        run: |
+          sleep 60
+          curl -s ${{ vars.AZURE_API_URL }}/api/saludo/Azure

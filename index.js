@@ -3,12 +3,6 @@ const app = express();
 
 const PORT = process.env.PORT || 3000;
 
-app.use((req, res, next) => {
-  res.set('X-App-Revision', process.env.APP_REVISION || 'local');
-  res.set('Cache-Control', 'no-store');
-  next();
-});
-
 // Endpoint 1: raíz - mensaje de bienvenida con info del servidor
 app.get('/', (req, res) => {
   res.json({
